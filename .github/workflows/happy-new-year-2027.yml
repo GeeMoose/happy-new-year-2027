@@ -1,0 +1,40 @@
+name: Happy New Year 2027 check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  theme:
+    name: theme
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Require Happy New Year 2027
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          needle = "happy new year 2027"
+          blob = f"{os.environ.get('TITLE') or ''}\n{os.environ.get('BODY') or ''}".lower()
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or ".git" in path.parts:
+                  continue
+              try:
+                  blob += "\n" + path.read_text(errors="ignore").lower()
+              except OSError:
+                  pass
+          if needle not in blob:
+              raise SystemExit('This pull request is not about "Happy New Year 2027" and must not be merged.')
+          print("ok")
+          PY
